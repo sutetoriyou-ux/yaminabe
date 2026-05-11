@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI闇鍋レシピ生成器</title>
+  <meta name="description" content="3つの食材を入れるだけ！AIが狂ったレシピを生成する闇鍋ジェネレーター" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --hot: #ff3cac;
+      --acid: #00f5d4;
+      --volt: #f5a623;
+      --glow: #c77dff;
+      --bg: #0a0a1a;
+      --card: #12122a;
+      --border: rgba(199, 125, 255, 0.3);
+      --text: #f0e6ff;
+      --sub: #a89bc0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Zen Maru Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== BACKGROUND ===== */
+    .bg-noise {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(255, 60, 172, 0.15) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 80%, rgba(0, 245, 212, 0.12) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 50%, rgba(199, 125, 255, 0.08) 0%, transparent 70%);
+    }
+
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      pointer-events: none;
+      animation: blobFloat 8s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 400px; height: 400px; background: var(--hot); top: -100px; left: -100px; animation-delay: 0s; }
+    .blob-2 { width: 350px; height: 350px; background: var(--acid); bottom: -80px; right: -80px; animation-delay: 3s; }
+    .blob-3 { width: 250px; height: 250px; background: var(--glow); top: 40%; left: 60%; animation-delay: 1.5s; }
+
+    @keyframes blobFloat {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(30px, 20px) scale(1.08); }
+    }
+
+    /* ===== LAYOUT ===== */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .logo-emoji {
+      font-size: 3.5rem;
+      display: block;
+      animation: wiggle 2.5s infinite;
+      filter: drop-shadow(0 0 16px var(--hot));
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-5deg) scale(1); }
+      50%       { transform: rotate(5deg) scale(1.1); }
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-top: 0.5rem;
+      background: linear-gradient(135deg, var(--hot) 0%, var(--glow) 50%, var(--acid) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 20px rgba(255, 60, 172, 0.5));
+    }
+
+    .subtitle {
+      color: var(--sub);
+      margin-top: 0.5rem;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* ===== CARD ===== */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2rem 1.75rem;
+      box-shadow: 0 4px 40px rgba(199, 125, 255, 0.1);
+      backdrop-filter: blur(10px);
+    }
+
+    /* ===== INGREDIENT INPUTS ===== */
+    .ingredients-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .ingredient-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .ingredient-icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      transition: transform 0.3s;
+    }
+
+    .ingredient-slot:has(input:focus) .ingredient-icon {
+      transform: scale(1.3) rotate(10deg);
+    }
+
+    .slot-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--glow);
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    .slot-label span {
+      background: linear-gradient(135deg, var(--hot), var(--volt));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .ingredient-input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 0.75rem 0.6rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+    }
+    .ingredient-input::placeholder { color: rgba(255,255,255,0.2); font-weight: 400; }
+    .ingredient-input:focus {
+      border-color: var(--glow);
+      box-shadow: 0 0 0 3px rgba(199,125,255,0.25), inset 0 0 12px rgba(199,125,255,0.06);
+      background: rgba(199,125,255,0.05);
+    }
+
+    /* ===== GENERATE BUTTON ===== */
+    .generate-btn {
+      width: 100%;
+      padding: 1.1rem;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 900;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      background: linear-gradient(135deg, var(--hot) 0%, var(--glow) 60%, var(--volt) 100%);
+      color: #fff;
+      letter-spacing: 0.05em;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 30px rgba(255, 60, 172, 0.45);
+    }
+    .generate-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+    }
+    .generate-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 40px rgba(255, 60, 172, 0.6);
+    }
+    .generate-btn:active:not(:disabled) { transform: translateY(0); }
+    .generate-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ===== LOADING ===== */
+    .loading-overlay {
+      display: none;
+      text-align: center;
+      padding: 2rem 0 1rem;
+    }
+    .loading-overlay.active { display: block; }
+
+    .pot-animation {
+      font-size: 3.5rem;
+      display: inline-block;
+      animation: potBoil 0.5s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 12px var(--volt));
+    }
+    @keyframes potBoil {
+      from { transform: scale(1) rotate(-3deg); }
+      to   { transform: scale(1.12) rotate(3deg); }
+    }
+
+    .loading-text {
+      margin-top: 0.75rem;
+      font-weight: 700;
+      font-size: 1rem;
+      background: linear-gradient(90deg, var(--hot), var(--acid), var(--glow));
+      background-size: 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 1.5s linear infinite;
+    }
+    @keyframes shimmer {
+      from { background-position: 0%; }
+      to   { background-position: 200%; }
+    }
+
+    .loading-dots::after {
+      content: '';
+      animation: dots 1.2s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%  { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+    }
+
+    /* ===== RESULT ===== */
+    .result-section {
+      display: none;
+      margin-top: 2rem;
+      animation: slideUp 0.5s ease-out both;
+    }
+    .result-section.active { display: block; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .recipe-name {
+      font-size: clamp(1.3rem, 4vw, 1.7rem);
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(135deg, var(--volt), var(--hot));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+    }
+
+    .surprise-score-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .score-label {
+      font-size: 0.8rem;
+      color: var(--sub);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: linear-gradient(135deg, var(--acid), var(--glow));
+      color: var(--bg);
+      font-weight: 900;
+      font-size: 1.1rem;
+      padding: 0.25rem 0.9rem;
+      border-radius: 999px;
+      box-shadow: 0 2px 12px rgba(0, 245, 212, 0.4);
+    }
+
+    .score-bar-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .score-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--acid), var(--glow), var(--hot));
+      border-radius: 999px;
+      width: 0%;
+      transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .steps-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--glow);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 1.5rem;
+    }
+    .step-item {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(199,125,255,0.15);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      animation: fadeInLeft 0.4s ease both;
+    }
+    @keyframes fadeInLeft {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .step-num {
+      min-width: 1.6rem;
+      height: 1.6rem;
+      background: linear-gradient(135deg, var(--hot), var(--glow));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .step-text { font-size: 0.92rem; line-height: 1.55; color: var(--text); }
+
+    .chef-comment {
+      background: linear-gradient(135deg, rgba(255,60,172,0.08), rgba(199,125,255,0.08));
+      border: 1px solid rgba(255,60,172,0.25);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      font-size: 0.9rem;
+      color: var(--sub);
+      font-style: italic;
+      line-height: 1.6;
+    }
+    .chef-comment::before {
+      content: '🎩 シェフより: ';
+      color: var(--volt);
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    /* ===== HISTORY ===== */
+    .history-section {
+      margin-top: 2.5rem;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .history-title {
+      font-size: 1rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--acid), var(--glow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .clear-btn {
+      background: none;
+      border: 1px solid rgba(255,60,172,0.3);
+      color: var(--hot);
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .clear-btn:hover {
+      background: rgba(255,60,172,0.12);
+      transform: scale(1.04);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .history-item {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1.1rem;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    .history-item:hover {
+      background: rgba(199,125,255,0.08);
+      border-color: var(--glow);
+      transform: translateX(4px);
+    }
+    .history-item-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.25rem;
+      color: var(--text);
+    }
+    .history-item-meta {
+      font-size: 0.78rem;
+      color: var(--sub);
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .history-score-chip {
+      background: rgba(0,245,212,0.15);
+      color: var(--acid);
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.75rem;
+    }
+
+    .empty-history {
+      text-align: center;
+      color: var(--sub);
+      font-size: 0.9rem;
+      padding: 1.5rem;
+      opacity: 0.7;
+    }
+
+    /* ===== ERROR ===== */
+    .error-box {
+      display: none;
+      margin-top: 1.25rem;
+      background: rgba(255,60,172,0.1);
+      border: 1px solid rgba(255,60,172,0.35);
+      border-radius: 12px;
+      padding: 0.9rem 1.1rem;
+      color: var(--hot);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .error-box.active { display: block; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--sub);
+      font-size: 0.8rem;
+      opacity: 0.6;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 480px) {
+      .ingredients-grid {
+        grid-template-columns: 1fr;
+        max-width: 260px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .ingredient-slot { flex-direction: row; align-items: center; gap: 0.75rem; }
+      .ingredient-icon { margin-bottom: 0; font-size: 1.8rem; }
+      h1 { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-noise" aria-hidden="true"></div>
+  <div class="blob blob-1" aria-hidden="true"></div>
+  <div class="blob blob-2" aria-hidden="true"></div>
+  <div class="blob blob-3" aria-hidden="true"></div>
+
+  <div class="wrapper">
+    <header>
+      <span class="logo-emoji" aria-hidden="true">🍲</span>
+      <h1>AI闇鍋レシピ生成器</h1>
+      <p class="subtitle">3つの食材を入れると、AIが狂ったレシピを錬成します</p>
+    </header>
+
+    <main>
+      <div class="card">
+        <div class="ingredients-grid">
+          <div class="ingredient-slot">
+            <span class="ingredient-icon" aria-hidden="true">🥩</span>
+            <span class="slot-label"><span>食材 1</span></span>
+            <input
+              class="ingredient-input"
+              id="ing1"
+              type="text"
+              placeholder="例: たこ"
+              maxlength="20"
+              autocomplete="off"
+            />
+          </div>
+          <div class="ingredient-slot">
+            <span class="ingredient-icon" aria-hidden="true">🌿</span>
+            <span class="slot-label"><span>食材 2</span></span>
+            <input
+              class="ingredient-input"
+              id="ing2"
+              type="text"
+              placeholder="例: チョコ"
+              maxlength="20"
+              autocomplete="off"
+            />
+          </div>
+          <div class="ingredient-slot">
+            <span class="ingredient-icon" aria-hidden="true">🔮</span>
+            <span class="slot-label"><span>食材 3</span></span>
+            <input
+              class="ingredient-input"
+              id="ing3"
+              type="text"
+              placeholder="例: 納豆"
+              maxlength="20"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <button class="generate-btn" id="generateBtn" onclick="generateRecipe()">
+          🌋 闇鍋召喚！
+        </button>
+
+        <div class="error-box" id="errorBox" role="alert"></div>
+
+        <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
+          <span class="pot-animation" aria-hidden="true">🍲</span>
+          <p class="loading-text">AIが闇の力で調理中<span class="loading-dots"></span></p>
+        </div>
+
+        <section class="result-section" id="resultSection" aria-label="生成されたレシピ">
+          <h2 class="recipe-name" id="recipeName"></h2>
+          <div class="surprise-score-wrap">
+            <span class="score-label">意外性スコア</span>
+            <span class="score-badge" id="scoreBadge">
+              <span id="scoreNum">0</span> / 100
+            </span>
+          </div>
+          <div class="score-bar-track">
+            <div class="score-bar-fill" id="scoreBar"></div>
+          </div>
+          <p class="steps-title">🍴 作り方</p>
+          <ol class="steps-list" id="stepsList"></ol>
+          <p class="chef-comment" id="chefComment"></p>
+        </section>
+      </div>
+
+      <section class="history-section" id="historySection" aria-label="過去のレシピ">
+        <div class="history-header">
+          <h2 class="history-title">📜 過去の闇鍋</h2>
+          <button class="clear-btn" onclick="clearHistory()">すべて消す</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </main>
+
+    <footer>
+      <p>⚗️ このレシピは実際には作らないでください。たぶん。</p>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'yaminabe_history';
+
+    // ===== LOAD HISTORY =====
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(history) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+    }
+
+    function addToHistory(recipe, ingredients) {
+      const history = loadHistory();
+      const entry = {
+        id: Date.now(),
+        recipeName: recipe.recipeName,
+        surpriseScore: recipe.surpriseScore,
+        steps: recipe.steps,
+        comment: recipe.comment,
+        ingredients: ingredients,
+        createdAt: new Date().toISOString(),
+      };
+      history.unshift(entry);
+      if (history.length > 20) history.pop();
+      saveHistory(history);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = loadHistory();
+      const list = document.getElementById('historyList');
+      if (history.length === 0) {
+        list.innerHTML = '<p class="empty-history">まだ闇鍋の記録がありません 🫗</p>';
+        return;
+      }
+      list.innerHTML = history.map((entry) => {
+        const date = new Date(entry.createdAt).toLocaleDateString('ja-JP', {
+          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        return `
+          <div class="history-item" onclick='restoreRecipe(${JSON.stringify(entry).replace(/'/g, "&#39;")})' role="button" tabindex="0">
+            <div class="history-item-name">${escHtml(entry.recipeName)}</div>
+            <div class="history-item-meta">
+              <span>${entry.ingredients.map(escHtml).join(' + ')}</span>
+              <span class="history-score-chip">🎲 ${entry.surpriseScore}/100</span>
+              <span>${date}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Keyboard support
+      list.querySelectorAll('.history-item').forEach((el, i) => {
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') el.click();
+        });
+      });
+    }
+
+    function clearHistory() {
+      if (!confirm('過去の闇鍋をすべて消去しますか？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    }
+
+    function restoreRecipe(entry) {
+      showResult({
+        recipeName: entry.recipeName,
+        surpriseScore: entry.surpriseScore,
+        steps: entry.steps,
+        comment: entry.comment,
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ===== UTILS =====
+    function escHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    function setLoading(on) {
+      document.getElementById('loadingOverlay').classList.toggle('active', on);
+      document.getElementById('generateBtn').disabled = on;
+      if (on) {
+        document.getElementById('resultSection').classList.remove('active');
+        document.getElementById('errorBox').classList.remove('active');
+      }
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = '⚠️ ' + msg;
+      box.classList.add('active');
+    }
+
+    function showResult(recipe) {
+      document.getElementById('recipeName').textContent = recipe.recipeName;
+      document.getElementById('scoreNum').textContent = recipe.surpriseScore;
+
+      // Steps
+      const stepsList = document.getElementById('stepsList');
+      stepsList.innerHTML = recipe.steps.map((s, i) => `
+        <li class="step-item" style="animation-delay:${i * 0.08}s">
+          <span class="step-num">${i + 1}</span>
+          <span class="step-text">${escHtml(s)}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('chefComment').textContent = recipe.comment;
+      document.getElementById('resultSection').classList.add('active');
+
+      // Animate score bar
+      setTimeout(() => {
+        document.getElementById('scoreBar').style.width = recipe.surpriseScore + '%';
+      }, 100);
+
+      document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ===== GENERATE =====
+    async function generateRecipe() {
+      const v1 = document.getElementById('ing1').value.trim();
+      const v2 = document.getElementById('ing2').value.trim();
+      const v3 = document.getElementById('ing3').value.trim();
+
+      if (!v1 || !v2 || !v3) {
+        showError('食材を3つすべて入力してください！');
+        return;
+      }
+
+      const ingredients = [v1, v2, v3];
+      setLoading(true);
+
+      try {
+        const res = await fetch('/api/claude', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ingredients }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'レシピの生成に失敗しました');
+        }
+
+        showResult(data);
+        addToHistory(data, ingredients);
+
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Enter key support
+    document.querySelectorAll('.ingredient-input').forEach((input) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') generateRecipe();
+      });
+    });
+
+    // ===== INIT =====
+    renderHistory();
+  </script>
+</body>
+</html>
