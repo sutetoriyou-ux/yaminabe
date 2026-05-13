@@ -3,341 +3,611 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI闇鍋レシピ生成器</title>
-  <meta name="description" content="3つの食材を入れるだけ！AIが狂ったレシピを生成する闇鍋ジェネレーター" />
+  <title>AI闇鍋料理儀式</title>
+  <meta name="description" content="三つの食材を供物として捧げよ。AIが禁断のレシピを召喚する呪術的料理儀式" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Caveat:wght@400;600;700&family=Noto+Serif+JP:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --hot: #ff3cac;
-      --acid: #00f5d4;
-      --volt: #f5a623;
-      --glow: #c77dff;
-      --bg: #0a0a1a;
-      --card: #12122a;
-      --border: rgba(199, 125, 255, 0.3);
-      --text: #f0e6ff;
-      --sub: #a89bc0;
+      --chalk-bg:      #152a1e;
+      --chalk-bg-dark: #0c1a11;
+      --chalk-white:   #f0e8d5;
+      --chalk-cream:   #e2d5b5;
+      --chalk-yellow:  #f2dc78;
+      --ritual-gold:   #c9a030;
+      --fire-deep:     #7a0000;
+      --fire-red:      #cc2200;
+      --fire-orange:   #ff5500;
+      --fire-amber:    #ff9900;
+      --fire-yellow:   #ffdd00;
+      --parchment-lt:  #f4e3be;
+      --parchment-md:  #dfc280;
+      --parchment-dk:  #b89050;
+      --parchment-txt: #2a1200;
+      --wood-dark:     #2e1505;
+      --wood-mid:      #5c3210;
+      --wood-light:    #8b5520;
+      --smoke-col:     rgba(170,210,170,0.35);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html { scroll-behavior: smooth; }
 
     body {
-      font-family: 'Zen Maru Gothic', sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: 'Klee One', 'Hiragino Kaku Gothic ProN', sans-serif;
+      background: var(--chalk-bg-dark);
       min-height: 100vh;
       overflow-x: hidden;
     }
 
-    /* ===== BACKGROUND ===== */
-    .bg-noise {
+    /* ── CHALKBOARD BG ── */
+    .chalkboard {
       position: fixed;
       inset: 0;
       z-index: 0;
-      pointer-events: none;
       background:
-        radial-gradient(ellipse at 20% 10%, rgba(255, 60, 172, 0.15) 0%, transparent 55%),
-        radial-gradient(ellipse at 80% 80%, rgba(0, 245, 212, 0.12) 0%, transparent 55%),
-        radial-gradient(ellipse at 50% 50%, rgba(199, 125, 255, 0.08) 0%, transparent 70%);
+        linear-gradient(160deg, #1d3d28 0%, #152a1e 40%, #183222 70%, #0f2016 100%);
+    }
+    .chalkboard::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 55px 55px;
+    }
+    .chalkboard::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      /* chalk smear vignette */
+      background:
+        radial-gradient(ellipse 80% 50% at 10% 90%, rgba(255,255,255,0.015) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, rgba(255,255,255,0.012) 0%, transparent 65%),
+        radial-gradient(ellipse 100% 100% at 50% 50%, transparent 60%, rgba(0,0,0,0.4) 100%);
     }
 
-    .blob {
+    /* ── PARTICLE CANVAS ── */
+    #particleCanvas {
       position: fixed;
-      border-radius: 50%;
-      filter: blur(80px);
-      opacity: 0.35;
-      pointer-events: none;
-      animation: blobFloat 8s ease-in-out infinite alternate;
-    }
-    .blob-1 { width: 400px; height: 400px; background: var(--hot); top: -100px; left: -100px; animation-delay: 0s; }
-    .blob-2 { width: 350px; height: 350px; background: var(--acid); bottom: -80px; right: -80px; animation-delay: 3s; }
-    .blob-3 { width: 250px; height: 250px; background: var(--glow); top: 40%; left: 60%; animation-delay: 1.5s; }
-
-    @keyframes blobFloat {
-      from { transform: translate(0, 0) scale(1); }
-      to   { transform: translate(30px, 20px) scale(1.08); }
-    }
-
-    /* ===== LAYOUT ===== */
-    .wrapper {
-      position: relative;
+      inset: 0;
       z-index: 1;
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 2rem 1.25rem 4rem;
+      pointer-events: none;
     }
 
-    /* ===== HEADER ===== */
-    header {
+    /* ── LAYOUT ── */
+    .ritual-wrapper {
+      position: relative;
+      z-index: 2;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 5rem;
+    }
+
+    /* ── HEADER ── */
+    .ritual-header {
       text-align: center;
       margin-bottom: 2.5rem;
     }
 
-    .logo-emoji {
-      font-size: 3.5rem;
-      display: block;
-      animation: wiggle 2.5s infinite;
-      filter: drop-shadow(0 0 16px var(--hot));
+    .ritual-circle-wrap {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 1rem;
     }
-    @keyframes wiggle {
-      0%, 100% { transform: rotate(-5deg) scale(1); }
-      50%       { transform: rotate(5deg) scale(1.1); }
+    .ritual-circle-svg {
+      width: 100%;
+      height: 100%;
+      animation: rotateCircle 25s linear infinite;
+    }
+    @keyframes rotateCircle {
+      to { transform: rotate(360deg); }
+    }
+    .ritual-circle-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3rem;
+      animation: cauldronPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes cauldronPulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 8px rgba(255,140,0,0.7));
+        transform: translate(-50%, -50%) scale(1);
+      }
+      50% {
+        filter: drop-shadow(0 0 22px rgba(255,200,0,1)) drop-shadow(0 0 40px rgba(255,80,0,0.5));
+        transform: translate(-50%, -50%) scale(1.1);
+      }
     }
 
     h1 {
-      font-size: clamp(1.8rem, 6vw, 2.8rem);
-      font-weight: 900;
-      line-height: 1.2;
-      margin-top: 0.5rem;
-      background: linear-gradient(135deg, var(--hot) 0%, var(--glow) 50%, var(--acid) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      filter: drop-shadow(0 0 20px rgba(255, 60, 172, 0.5));
+      font-family: 'Klee One', cursive;
+      font-size: clamp(2rem, 7vw, 3.2rem);
+      font-weight: 600;
+      color: var(--chalk-white);
+      line-height: 1.25;
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.5), 0 0 30px rgba(255,200,80,0.25);
+      letter-spacing: 0.06em;
+      -webkit-text-stroke: 0.3px rgba(255,255,255,0.15);
     }
 
-    .subtitle {
-      color: var(--sub);
-      margin-top: 0.5rem;
-      font-size: 0.95rem;
-      letter-spacing: 0.05em;
+    .chalk-subtitle {
+      margin-top: 0.6rem;
+      color: var(--chalk-yellow);
+      font-family: 'Caveat', cursive;
+      font-size: 1.05rem;
+      opacity: 0.85;
+      letter-spacing: 0.06em;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.6);
     }
 
-    /* ===== CARD ===== */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 2rem 1.75rem;
-      box-shadow: 0 4px 40px rgba(199, 125, 255, 0.1);
-      backdrop-filter: blur(10px);
+    .chalk-divider {
+      margin: 1rem auto 0;
+      width: 75%;
+      max-width: 380px;
+      height: 1px;
+      background: linear-gradient(90deg,
+        transparent,
+        rgba(255,255,255,0.35) 25%,
+        rgba(255,255,255,0.35) 75%,
+        transparent
+      );
+      position: relative;
+    }
+    .chalk-divider::before,
+    .chalk-divider::after {
+      content: '✦';
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ritual-gold);
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+    .chalk-divider::before { left: -0.5rem; }
+    .chalk-divider::after  { right: -0.5rem; }
+
+    /* ── CUTTING BOARD ── */
+    .cutting-board {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          92deg,
+          transparent 0px,
+          transparent 14px,
+          rgba(0,0,0,0.06) 14px,
+          rgba(0,0,0,0.06) 15px
+        ),
+        repeating-linear-gradient(
+          180deg,
+          rgba(255,255,255,0.03) 0px,
+          rgba(255,255,255,0.03) 1px,
+          transparent 1px,
+          transparent 40px
+        ),
+        linear-gradient(170deg,
+          #7a4820 0%,
+          #5a3010 12%,
+          #8c5a2a 25%,
+          #6a3c14 38%,
+          #7e4e20 52%,
+          #5c3210 65%,
+          #8a5828 78%,
+          #693c16 90%,
+          #7c4a20 100%
+        );
+      border-radius: 14px;
+      padding: 2rem 1.75rem 1.75rem;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.1),
+        inset 0 -4px 8px rgba(0,0,0,0.45),
+        0 12px 50px rgba(0,0,0,0.7),
+        0 2px 6px rgba(0,0,0,0.5);
+      border: 3px solid rgba(30,12,2,0.9);
+      margin-bottom: 2rem;
+      overflow: visible;
     }
 
-    /* ===== INGREDIENT INPUTS ===== */
+    .board-title {
+      text-align: center;
+      font-family: 'Caveat', cursive;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: rgba(255,215,140,0.9);
+      margin-bottom: 1.25rem;
+      letter-spacing: 0.12em;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    /* ── INGREDIENTS ── */
     .ingredients-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 1rem;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1.25rem;
     }
 
     .ingredient-slot {
-      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
+      gap: 0.35rem;
     }
 
     .ingredient-icon {
-      font-size: 2rem;
-      margin-bottom: 0.5rem;
-      transition: transform 0.3s;
+      font-size: 1.8rem;
+      transition: transform 0.3s, filter 0.3s;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.7));
     }
-
     .ingredient-slot:has(input:focus) .ingredient-icon {
-      transform: scale(1.3) rotate(10deg);
+      transform: scale(1.35) rotate(12deg);
+      filter: drop-shadow(0 0 10px rgba(255,180,0,0.9));
     }
 
     .slot-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      color: var(--glow);
-      text-transform: uppercase;
-      margin-bottom: 0.4rem;
-    }
-
-    .slot-label span {
-      background: linear-gradient(135deg, var(--hot), var(--volt));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      font-family: 'Caveat', cursive;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: rgba(255,210,140,0.88);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+      letter-spacing: 0.04em;
     }
 
     .ingredient-input {
       width: 100%;
-      background: rgba(255,255,255,0.04);
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 0.75rem 0.6rem;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 1rem;
-      font-weight: 700;
+      background: rgba(245,232,200,0.93);
+      border: 2px solid rgba(80,40,10,0.55);
+      border-radius: 7px;
+      padding: 0.65rem 0.5rem;
+      color: #260e00;
+      font-family: 'Caveat', cursive;
+      font-size: 1.1rem;
+      font-weight: 600;
       text-align: center;
       outline: none;
-      transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+      transition: all 0.25s;
+      box-shadow:
+        inset 0 2px 5px rgba(0,0,0,0.18),
+        0 1px 2px rgba(255,255,255,0.15);
     }
-    .ingredient-input::placeholder { color: rgba(255,255,255,0.2); font-weight: 400; }
+    .ingredient-input::placeholder {
+      color: rgba(60,25,5,0.38);
+      font-weight: 400;
+    }
     .ingredient-input:focus {
-      border-color: var(--glow);
-      box-shadow: 0 0 0 3px rgba(199,125,255,0.25), inset 0 0 12px rgba(199,125,255,0.06);
-      background: rgba(199,125,255,0.05);
+      border-color: var(--fire-orange);
+      background: rgba(255,244,212,0.98);
+      box-shadow:
+        inset 0 2px 5px rgba(0,0,0,0.12),
+        0 0 0 3px rgba(255,110,0,0.28),
+        0 0 18px rgba(255,90,0,0.45);
     }
 
-    /* ===== GENERATE BUTTON ===== */
-    .generate-btn {
-      width: 100%;
-      padding: 1.1rem;
-      font-family: inherit;
-      font-size: 1.15rem;
-      font-weight: 900;
-      border: none;
-      border-radius: 16px;
-      cursor: pointer;
+    /* ── FLAME BUTTON ── */
+    .flame-region {
       position: relative;
-      overflow: hidden;
-      transition: transform 0.2s, box-shadow 0.2s;
-      background: linear-gradient(135deg, var(--hot) 0%, var(--glow) 60%, var(--volt) 100%);
-      color: #fff;
-      letter-spacing: 0.05em;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
-      box-shadow: 0 4px 30px rgba(255, 60, 172, 0.45);
-    }
-    .generate-btn::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
-    }
-    .generate-btn:hover:not(:disabled) {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 40px rgba(255, 60, 172, 0.6);
-    }
-    .generate-btn:active:not(:disabled) { transform: translateY(0); }
-    .generate-btn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-      transform: none;
+      height: 58px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      margin-bottom: 0;
+      pointer-events: none;
     }
 
-    /* ===== LOADING ===== */
-    .loading-overlay {
+    .flames-row {
+      display: flex;
+      gap: 3px;
+      align-items: flex-end;
+      justify-content: center;
+      width: 90%;
+      max-width: 480px;
+    }
+
+    .fp {
+      flex: 1;
+      max-width: 22px;
+      border-radius: 50% 50% 30% 30% / 65% 65% 35% 35%;
+      transform-origin: 50% 100%;
+      opacity: 0.92;
+    }
+    .fp:nth-child(1)  { height: 38px; background: radial-gradient(ellipse at 50% 85%, #ffdd00 0%, #ff5500 55%, transparent 100%); animation: fd .38s .00s ease-in-out infinite alternate; }
+    .fp:nth-child(2)  { height: 50px; background: radial-gradient(ellipse at 50% 85%, #ffff00 0%, #ff3300 55%, transparent 100%); animation: fd .34s .05s ease-in-out infinite alternate; }
+    .fp:nth-child(3)  { height: 42px; background: radial-gradient(ellipse at 50% 85%, #ffe800 0%, #ff6600 55%, transparent 100%); animation: fd .41s .10s ease-in-out infinite alternate; }
+    .fp:nth-child(4)  { height: 56px; background: radial-gradient(ellipse at 50% 85%, #ffff00 0%, #ff2200 55%, transparent 100%); animation: fd .36s .02s ease-in-out infinite alternate; }
+    .fp:nth-child(5)  { height: 46px; background: radial-gradient(ellipse at 50% 85%, #ffee00 0%, #ff4400 55%, transparent 100%); animation: fd .43s .08s ease-in-out infinite alternate; }
+    .fp:nth-child(6)  { height: 60px; background: radial-gradient(ellipse at 50% 85%, #ffff00 0%, #ff2000 55%, transparent 100%); animation: fd .37s .03s ease-in-out infinite alternate; }
+    .fp:nth-child(7)  { height: 44px; background: radial-gradient(ellipse at 50% 85%, #ffdd00 0%, #ff5500 55%, transparent 100%); animation: fd .40s .12s ease-in-out infinite alternate; }
+    .fp:nth-child(8)  { height: 52px; background: radial-gradient(ellipse at 50% 85%, #ffff00 0%, #ff3300 55%, transparent 100%); animation: fd .35s .07s ease-in-out infinite alternate; }
+    .fp:nth-child(9)  { height: 40px; background: radial-gradient(ellipse at 50% 85%, #ffe000 0%, #ff6600 55%, transparent 100%); animation: fd .44s .15s ease-in-out infinite alternate; }
+    .fp:nth-child(10) { height: 54px; background: radial-gradient(ellipse at 50% 85%, #ffff00 0%, #ff2800 55%, transparent 100%); animation: fd .39s .04s ease-in-out infinite alternate; }
+    .fp:nth-child(11) { height: 36px; background: radial-gradient(ellipse at 50% 85%, #ffcc00 0%, #ff6600 55%, transparent 100%); animation: fd .42s .11s ease-in-out infinite alternate; }
+    .fp:nth-child(12) { height: 48px; background: radial-gradient(ellipse at 50% 85%, #ffee00 0%, #ff4000 55%, transparent 100%); animation: fd .33s .06s ease-in-out infinite alternate; }
+
+    @keyframes fd {
+      from { transform: scaleX(0.82) scaleY(0.88) skewX(-4deg); }
+      to   { transform: scaleX(1.18) scaleY(1.12) skewX(4deg); }
+    }
+
+    .flame-btn {
+      width: 100%;
+      position: relative;
+      padding: 1.1rem 1rem;
+      font-family: 'Klee One', cursive;
+      font-size: 1.2rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 0 0 10px 10px;
+      cursor: pointer;
+      background: linear-gradient(180deg,
+        #9a1e00 0%,
+        #d03800 35%,
+        #ff4800 65%,
+        #ff6a00 100%
+      );
+      color: #fff5d5;
+      letter-spacing: 0.1em;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.55), 0 0 20px rgba(255,200,0,0.4);
+      box-shadow:
+        inset 0 1px 0 rgba(255,160,0,0.35),
+        inset 0 -2px 6px rgba(0,0,0,0.3),
+        0 6px 20px rgba(200,80,0,0.5);
+      transition: filter 0.2s, transform 0.15s;
+    }
+    .flame-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      box-shadow:
+        inset 0 1px 0 rgba(255,180,0,0.4),
+        0 6px 30px rgba(255,100,0,0.7);
+    }
+    .flame-btn:active:not(:disabled) { transform: scale(0.99); }
+    .flame-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ── ERROR ── */
+    .error-box {
+      display: none;
+      margin-top: 1rem;
+      background: rgba(80,0,0,0.65);
+      border: 2px solid rgba(255,80,20,0.5);
+      border-radius: 9px;
+      padding: 0.8rem 1.1rem;
+      color: #ffcc88;
+      font-family: 'Caveat', cursive;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .error-box.active { display: block; }
+
+    /* ── LOADING ── */
+    .loading-ritual {
       display: none;
       text-align: center;
-      padding: 2rem 0 1rem;
+      padding: 2.5rem 1rem 1.5rem;
     }
-    .loading-overlay.active { display: block; }
+    .loading-ritual.active { display: block; }
 
-    .pot-animation {
-      font-size: 3.5rem;
+    .smoke-particles {
+      position: relative;
+      height: 70px;
+      pointer-events: none;
+    }
+    .smoke {
+      position: absolute;
+      bottom: 0;
+      border-radius: 50%;
+      background: var(--smoke-col);
+      filter: blur(12px);
+      animation: smokeUp 3s ease-out infinite;
+    }
+    .smoke:nth-child(1) { width: 55px; height: 55px; left: 44%; animation-delay: 0.0s; animation-duration: 3.2s; }
+    .smoke:nth-child(2) { width: 42px; height: 42px; left: 55%; animation-delay: 0.8s; animation-duration: 2.6s; }
+    .smoke:nth-child(3) { width: 65px; height: 65px; left: 33%; animation-delay: 1.6s; animation-duration: 3.6s; }
+    @keyframes smokeUp {
+      0%   { transform: translateY(0) translateX(0) scale(0.4); opacity: 0.7; }
+      40%  { opacity: 0.45; }
+      100% { transform: translateY(-110px) translateX(15px) scale(2); opacity: 0; }
+    }
+
+    .cauldron-wrap {
+      position: relative;
       display: inline-block;
-      animation: potBoil 0.5s ease-in-out infinite alternate;
-      filter: drop-shadow(0 0 12px var(--volt));
+      margin-bottom: 1rem;
     }
-    @keyframes potBoil {
-      from { transform: scale(1) rotate(-3deg); }
-      to   { transform: scale(1.12) rotate(3deg); }
+    .cauldron-emoji {
+      font-size: 4.2rem;
+      display: block;
+      animation: cauldronShake .28s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 20px rgba(255,140,0,0.8));
+    }
+    @keyframes cauldronShake {
+      from { transform: rotate(-4deg) scale(0.97); }
+      to   { transform: rotate(4deg) scale(1.03); }
     }
 
-    .loading-text {
-      margin-top: 0.75rem;
-      font-weight: 700;
+    .bubbles {
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90px;
+      height: 55px;
+      pointer-events: none;
+    }
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(160,230,160,0.45);
+      border: 1px solid rgba(200,255,200,0.65);
+      animation: bubbleUp 1.5s ease-in infinite;
+    }
+    .bubble:nth-child(1) { width: 10px; height: 10px; left: 18%; animation-delay: 0.0s; animation-duration: 1.6s; }
+    .bubble:nth-child(2) { width: 7px;  height: 7px;  left: 48%; animation-delay: 0.5s; animation-duration: 1.2s; }
+    .bubble:nth-child(3) { width: 13px; height: 13px; left: 68%; animation-delay: 0.9s; animation-duration: 1.9s; }
+    .bubble:nth-child(4) { width: 6px;  height: 6px;  left: 32%; animation-delay: 1.2s; animation-duration: 1.4s; }
+    .bubble:nth-child(5) { width: 9px;  height: 9px;  left: 58%; animation-delay: 0.3s; animation-duration: 1.7s; }
+    @keyframes bubbleUp {
+      0%   { transform: translateY(30px) scale(0.5); opacity: 0; }
+      20%  { opacity: 0.85; }
+      80%  { opacity: 0.35; }
+      100% { transform: translateY(-55px) scale(1.3); opacity: 0; }
+    }
+
+    .loading-incantation {
+      font-family: 'Klee One', cursive;
+      color: var(--chalk-yellow);
       font-size: 1rem;
-      background: linear-gradient(90deg, var(--hot), var(--acid), var(--glow));
-      background-size: 200%;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      animation: shimmer 1.5s linear infinite;
+      letter-spacing: 0.1em;
+      text-shadow: 0 0 12px rgba(255,200,0,0.6);
+      animation: incPulse 1.6s ease-in-out infinite;
     }
-    @keyframes shimmer {
-      from { background-position: 0%; }
-      to   { background-position: 200%; }
+    @keyframes incPulse {
+      0%, 100% { opacity: 0.55; }
+      50%       { opacity: 1; }
     }
-
     .loading-dots::after {
       content: '';
-      animation: dots 1.2s steps(4, end) infinite;
+      animation: ldots 1.2s steps(4, end) infinite;
     }
-    @keyframes dots {
+    @keyframes ldots {
       0%  { content: ''; }
-      25% { content: '.'; }
-      50% { content: '..'; }
-      75% { content: '...'; }
+      25% { content: '・'; }
+      50% { content: '・・'; }
+      75% { content: '・・・'; }
     }
 
-    /* ===== RESULT ===== */
-    .result-section {
+    /* ── PARCHMENT RESULT ── */
+    .parchment-result {
       display: none;
-      margin-top: 2rem;
-      animation: slideUp 0.5s ease-out both;
+      margin-top: 2.5rem;
+      animation: unrollScroll 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .result-section.active { display: block; }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to   { opacity: 1; transform: translateY(0); }
+    .parchment-result.active { display: block; }
+    @keyframes unrollScroll {
+      from { opacity: 0; transform: scaleY(0.75); transform-origin: top; }
+      to   { opacity: 1; transform: scaleY(1); }
+    }
+
+    .scroll-rod {
+      height: 22px;
+      background: linear-gradient(180deg,
+        #5a3510 0%,
+        #8a5528 35%,
+        #b87840 60%,
+        #c99050 80%,
+        #deb870 100%
+      );
+      border-radius: 6px 6px 0 0;
+      box-shadow:
+        0 -2px 4px rgba(0,0,0,0.4),
+        inset 0 2px 4px rgba(255,255,255,0.12);
+      position: relative;
+    }
+    .scroll-rod.bottom {
+      background: linear-gradient(0deg,
+        #5a3510 0%,
+        #8a5528 35%,
+        #b87840 60%,
+        #c99050 80%,
+        #deb870 100%
+      );
+      border-radius: 0 0 6px 6px;
+    }
+
+    .parchment-inner {
+      background:
+        radial-gradient(ellipse 40% 28% at 18% 78%, rgba(90,50,0,0.13) 0%, transparent 70%),
+        radial-gradient(ellipse 32% 22% at 82% 18%, rgba(70,35,0,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 55% 38% at 58% 55%, rgba(110,65,0,0.07) 0%, transparent 70%),
+        linear-gradient(168deg,
+          #f5e5be 0%,
+          #ecd5a0 18%,
+          #f2dc8a 36%,
+          #e2c57a 55%,
+          #ead8a8 75%,
+          #d4b870 100%
+        );
+      padding: 2.2rem 2rem 2rem;
+      color: var(--parchment-txt);
+      box-shadow: inset 0 0 45px rgba(80,45,0,0.22);
+    }
+
+    .parchment-deco-top {
+      text-align: center;
+      font-family: 'Noto Serif JP', serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.25em;
+      color: rgba(70,35,0,0.45);
+      margin-bottom: 1rem;
     }
 
     .recipe-name {
-      font-size: clamp(1.3rem, 4vw, 1.7rem);
-      font-weight: 900;
+      font-family: 'Klee One', cursive;
+      font-size: clamp(1.25rem, 4vw, 1.85rem);
+      font-weight: 600;
       text-align: center;
-      background: linear-gradient(135deg, var(--volt), var(--hot));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-bottom: 0.5rem;
-      line-height: 1.3;
+      color: #331400;
+      margin-bottom: 0.6rem;
+      line-height: 1.35;
+      text-shadow: 1px 1px 0 rgba(255,255,255,0.25);
     }
 
-    .surprise-score-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      margin-bottom: 1.5rem;
+    .arcane-score-wrap {
+      text-align: center;
+      margin-bottom: 1.4rem;
     }
-    .score-label {
-      font-size: 0.8rem;
-      color: var(--sub);
-      font-weight: 700;
+    .arcane-label {
+      display: block;
+      font-family: 'Caveat', cursive;
+      font-size: 0.9rem;
+      color: #6b4010;
+      margin-bottom: 0.35rem;
       letter-spacing: 0.05em;
-      text-transform: uppercase;
     }
-    .score-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      background: linear-gradient(135deg, var(--acid), var(--glow));
-      color: var(--bg);
-      font-weight: 900;
-      font-size: 1.1rem;
-      padding: 0.25rem 0.9rem;
+    .score-flames { font-size: 1.3rem; letter-spacing: 0.15rem; }
+    .score-num-badge {
+      display: inline-block;
+      margin-left: 0.5rem;
+      background: rgba(70,35,0,0.12);
+      border: 1px solid rgba(70,35,0,0.28);
       border-radius: 999px;
-      box-shadow: 0 2px 12px rgba(0, 245, 212, 0.4);
-    }
-
-    .score-bar-track {
-      width: 100%;
-      height: 8px;
-      background: rgba(255,255,255,0.08);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 1.5rem;
-    }
-    .score-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--acid), var(--glow), var(--hot));
-      border-radius: 999px;
-      width: 0%;
-      transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .steps-title {
-      font-size: 0.85rem;
+      padding: 0.15rem 0.85rem;
+      font-family: 'Caveat', cursive;
+      font-size: 0.98rem;
       font-weight: 700;
-      color: var(--glow);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 0.75rem;
+      color: #52250a;
+    }
+
+    .parchment-rule {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.6rem;
+      margin-bottom: 1.3rem;
+    }
+    .parchment-rule-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(90,45,0,0.38), transparent);
+    }
+    .parchment-rule-sym {
+      color: rgba(90,45,0,0.45);
+      font-size: 0.9rem;
+    }
+
+    .steps-heading {
+      font-family: 'Noto Serif JP', serif;
+      font-size: 0.88rem;
+      color: #5a2e00;
+      letter-spacing: 0.18em;
+      margin-bottom: 1rem;
+      text-align: center;
+      opacity: 0.75;
     }
 
     .steps-list {
@@ -349,54 +619,54 @@
     }
     .step-item {
       display: flex;
-      gap: 0.75rem;
+      gap: 0.7rem;
       align-items: flex-start;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(199,125,255,0.15);
-      border-radius: 12px;
-      padding: 0.75rem 1rem;
-      animation: fadeInLeft 0.4s ease both;
+      padding: 0.55rem 0;
+      border-bottom: 1px dashed rgba(90,45,0,0.2);
+      animation: fadeInParch 0.4s ease both;
     }
-    @keyframes fadeInLeft {
-      from { opacity: 0; transform: translateX(-12px); }
+    .step-item:last-child { border-bottom: none; }
+    @keyframes fadeInParch {
+      from { opacity: 0; transform: translateX(-6px); }
       to   { opacity: 1; transform: translateX(0); }
     }
+
     .step-num {
-      min-width: 1.6rem;
-      height: 1.6rem;
-      background: linear-gradient(135deg, var(--hot), var(--glow));
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
-      font-weight: 900;
-      color: #fff;
-      flex-shrink: 0;
-    }
-    .step-text { font-size: 0.92rem; line-height: 1.55; color: var(--text); }
-
-    .chef-comment {
-      background: linear-gradient(135deg, rgba(255,60,172,0.08), rgba(199,125,255,0.08));
-      border: 1px solid rgba(255,60,172,0.25);
-      border-radius: 14px;
-      padding: 1rem 1.25rem;
-      font-size: 0.9rem;
-      color: var(--sub);
-      font-style: italic;
-      line-height: 1.6;
-    }
-    .chef-comment::before {
-      content: '🎩 シェフより: ';
-      color: var(--volt);
-      font-style: normal;
+      min-width: 1.5rem;
+      font-family: 'Noto Serif JP', serif;
+      font-size: 0.95rem;
       font-weight: 700;
+      color: #8b3a10;
+      flex-shrink: 0;
+      padding-top: 0.05rem;
+    }
+    .step-text {
+      font-family: 'Klee One', cursive;
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: #261000;
     }
 
-    /* ===== HISTORY ===== */
-    .history-section {
-      margin-top: 2.5rem;
+    .sage-comment {
+      background: rgba(70,35,0,0.09);
+      border-left: 3px solid rgba(130,65,20,0.55);
+      border-radius: 0 7px 7px 0;
+      padding: 0.85rem 1.15rem;
+      font-family: 'Klee One', cursive;
+      font-size: 0.9rem;
+      font-style: italic;
+      color: #422000;
+      line-height: 1.7;
     }
+    .sage-comment::before {
+      content: '🧙 賢者の言葉: ';
+      font-style: normal;
+      font-weight: 600;
+      color: #6b3010;
+    }
+
+    /* ── HISTORY (chalkboard style) ── */
+    .history-section { margin-top: 2.5rem; }
 
     .history-header {
       display: flex;
@@ -404,282 +674,297 @@
       justify-content: space-between;
       margin-bottom: 1rem;
     }
-
     .history-title {
-      font-size: 1rem;
-      font-weight: 900;
-      background: linear-gradient(135deg, var(--acid), var(--glow));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      font-family: 'Klee One', cursive;
+      font-size: 1.05rem;
+      color: var(--chalk-yellow);
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+      letter-spacing: 0.04em;
     }
-
     .clear-btn {
       background: none;
-      border: 1px solid rgba(255,60,172,0.3);
-      color: var(--hot);
-      padding: 0.3rem 0.8rem;
+      border: 1px solid rgba(242,220,120,0.38);
+      color: rgba(242,220,120,0.75);
+      padding: 0.28rem 0.85rem;
       border-radius: 999px;
-      font-family: inherit;
+      font-family: 'Klee One', cursive;
       font-size: 0.78rem;
-      font-weight: 700;
       cursor: pointer;
-      transition: background 0.2s, transform 0.15s;
+      transition: all 0.2s;
     }
     .clear-btn:hover {
-      background: rgba(255,60,172,0.12);
-      transform: scale(1.04);
+      background: rgba(242,220,120,0.1);
+      border-color: var(--chalk-yellow);
+      color: var(--chalk-yellow);
     }
 
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
+    .history-list { display: flex; flex-direction: column; gap: 0.5rem; }
 
     .history-item {
-      background: rgba(255,255,255,0.025);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 0.85rem 1.1rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px;
+      padding: 0.8rem 1.1rem;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      transition: all 0.2s;
     }
     .history-item:hover {
-      background: rgba(199,125,255,0.08);
-      border-color: var(--glow);
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(242,220,120,0.38);
       transform: translateX(4px);
     }
     .history-item-name {
-      font-weight: 700;
-      font-size: 0.95rem;
-      margin-bottom: 0.25rem;
-      color: var(--text);
+      font-family: 'Klee One', cursive;
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--chalk-white);
+      margin-bottom: 0.22rem;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
     }
     .history-item-meta {
-      font-size: 0.78rem;
-      color: var(--sub);
+      font-family: 'Caveat', cursive;
+      font-size: 0.85rem;
+      color: rgba(242,220,120,0.6);
       display: flex;
-      gap: 0.75rem;
-      align-items: center;
+      gap: 0.7rem;
       flex-wrap: wrap;
+      align-items: center;
     }
     .history-score-chip {
-      background: rgba(0,245,212,0.15);
-      color: var(--acid);
-      padding: 0.1rem 0.5rem;
+      background: rgba(255,180,0,0.14);
+      color: var(--chalk-yellow);
+      padding: 0.05rem 0.5rem;
       border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
     }
-
     .empty-history {
       text-align: center;
-      color: var(--sub);
-      font-size: 0.9rem;
+      font-family: 'Caveat', cursive;
+      color: rgba(255,255,255,0.3);
+      font-size: 1.05rem;
       padding: 1.5rem;
-      opacity: 0.7;
     }
 
-    /* ===== ERROR ===== */
-    .error-box {
-      display: none;
-      margin-top: 1.25rem;
-      background: rgba(255,60,172,0.1);
-      border: 1px solid rgba(255,60,172,0.35);
-      border-radius: 12px;
-      padding: 0.9rem 1.1rem;
-      color: var(--hot);
-      font-size: 0.9rem;
-      font-weight: 700;
-    }
-    .error-box.active { display: block; }
-
-    /* ===== FOOTER ===== */
+    /* ── FOOTER ── */
     footer {
       text-align: center;
-      margin-top: 3rem;
-      color: var(--sub);
-      font-size: 0.8rem;
-      opacity: 0.6;
+      margin-top: 3.5rem;
+      font-family: 'Caveat', cursive;
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.28);
     }
 
-    /* ===== RESPONSIVE ===== */
-    @media (max-width: 480px) {
+    /* ── RESPONSIVE ── */
+    @media (max-width: 520px) {
       .ingredients-grid {
         grid-template-columns: 1fr;
-        max-width: 260px;
+        max-width: 270px;
         margin-left: auto;
         margin-right: auto;
       }
-      .ingredient-slot { flex-direction: row; align-items: center; gap: 0.75rem; }
-      .ingredient-icon { margin-bottom: 0; font-size: 1.8rem; }
-      h1 { font-size: 1.8rem; }
+      .ingredient-slot {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.7rem;
+      }
+      .ingredient-icon { font-size: 1.6rem; }
+      .ritual-circle-wrap { width: 130px; height: 130px; }
+      .parchment-inner { padding: 1.8rem 1.25rem 1.6rem; }
     }
   </style>
 </head>
 <body>
-  <div class="bg-noise" aria-hidden="true"></div>
-  <div class="blob blob-1" aria-hidden="true"></div>
-  <div class="blob blob-2" aria-hidden="true"></div>
-  <div class="blob blob-3" aria-hidden="true"></div>
+  <div class="chalkboard" aria-hidden="true"></div>
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
 
-  <div class="wrapper">
-    <header>
-      <span class="logo-emoji" aria-hidden="true">🍲</span>
-      <h1>AI闇鍋レシピ生成器</h1>
-      <p class="subtitle">3つの食材を入れると、AIが狂ったレシピを錬成します</p>
+  <div class="ritual-wrapper">
+
+    <!-- HEADER -->
+    <header class="ritual-header">
+      <div class="ritual-circle-wrap">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="ritual-circle-svg" aria-hidden="true">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(200,158,48,0.45)" stroke-width="1.5" stroke-dasharray="5 7"/>
+          <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(200,158,48,0.22)" stroke-width="0.8"/>
+          <!-- Pentagram -->
+          <path d="M 100,12 L 151.7,171.2 L 16.3,72.8 L 183.7,72.8 L 48.3,171.2 Z"
+                fill="none" stroke="rgba(200,158,48,0.28)" stroke-width="0.9" stroke-linejoin="round"/>
+          <!-- Rune text path -->
+          <defs>
+            <path id="rp" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/>
+          </defs>
+          <text font-size="9" fill="rgba(200,158,48,0.65)" font-family="serif" letter-spacing="1.5">
+            <textPath href="#rp">✦ 火 ✦ 水 ✦ 風 ✦ 土 ✦ 闇 ✦ 光 ✦ 召 ✦ 喚 ✦ 儀 ✦ 式 ✦ 呪 ✦ 術 ✦</textPath>
+          </text>
+          <!-- Pentagram vertices -->
+          <circle cx="100"   cy="12"    r="2.5" fill="rgba(200,158,48,0.55)"/>
+          <circle cx="183.7" cy="72.8"  r="2.5" fill="rgba(200,158,48,0.55)"/>
+          <circle cx="151.7" cy="171.2" r="2.5" fill="rgba(200,158,48,0.55)"/>
+          <circle cx="48.3"  cy="171.2" r="2.5" fill="rgba(200,158,48,0.55)"/>
+          <circle cx="16.3"  cy="72.8"  r="2.5" fill="rgba(200,158,48,0.55)"/>
+          <circle cx="100"   cy="100"   r="3"   fill="rgba(200,158,48,0.45)"/>
+        </svg>
+        <span class="ritual-circle-center" aria-hidden="true">🍲</span>
+      </div>
+
+      <h1>AI闇鍋<br>料理儀式</h1>
+      <p class="chalk-subtitle">三つの供物を捧げよ、闇の料理神が降臨する</p>
+      <div class="chalk-divider"></div>
     </header>
 
     <main>
-      <div class="card">
+      <!-- CUTTING BOARD -->
+      <div class="cutting-board">
+        <p class="board-title">✦ 供物を刻め ✦</p>
+
         <div class="ingredients-grid">
           <div class="ingredient-slot">
             <span class="ingredient-icon" aria-hidden="true">🥩</span>
-            <span class="slot-label"><span>食材 1</span></span>
-            <input
-              class="ingredient-input"
-              id="ing1"
-              type="text"
-              placeholder="例: たこ"
-              maxlength="20"
-              autocomplete="off"
-            />
+            <span class="slot-label">供物 其の一</span>
+            <input class="ingredient-input" id="ing1" type="text" placeholder="例: たこ"    maxlength="20" autocomplete="off" />
           </div>
           <div class="ingredient-slot">
             <span class="ingredient-icon" aria-hidden="true">🌿</span>
-            <span class="slot-label"><span>食材 2</span></span>
-            <input
-              class="ingredient-input"
-              id="ing2"
-              type="text"
-              placeholder="例: チョコ"
-              maxlength="20"
-              autocomplete="off"
-            />
+            <span class="slot-label">供物 其の二</span>
+            <input class="ingredient-input" id="ing2" type="text" placeholder="例: チョコ"  maxlength="20" autocomplete="off" />
           </div>
           <div class="ingredient-slot">
             <span class="ingredient-icon" aria-hidden="true">🔮</span>
-            <span class="slot-label"><span>食材 3</span></span>
-            <input
-              class="ingredient-input"
-              id="ing3"
-              type="text"
-              placeholder="例: 納豆"
-              maxlength="20"
-              autocomplete="off"
-            />
+            <span class="slot-label">供物 其の三</span>
+            <input class="ingredient-input" id="ing3" type="text" placeholder="例: 納豆"    maxlength="20" autocomplete="off" />
           </div>
         </div>
 
-        <button class="generate-btn" id="generateBtn" onclick="generateRecipe()">
-          🌋 闇鍋召喚！
+        <!-- Flame region (flames sit above the button) -->
+        <div class="flame-region" aria-hidden="true">
+          <div class="flames-row">
+            <div class="fp"></div><div class="fp"></div><div class="fp"></div>
+            <div class="fp"></div><div class="fp"></div><div class="fp"></div>
+            <div class="fp"></div><div class="fp"></div><div class="fp"></div>
+            <div class="fp"></div><div class="fp"></div><div class="fp"></div>
+          </div>
+        </div>
+
+        <button class="flame-btn" id="generateBtn" onclick="generateRecipe()">
+          🔥 儀式を開始せよ！
         </button>
 
         <div class="error-box" id="errorBox" role="alert"></div>
-
-        <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
-          <span class="pot-animation" aria-hidden="true">🍲</span>
-          <p class="loading-text">AIが闇の力で調理中<span class="loading-dots"></span></p>
-        </div>
-
-        <section class="result-section" id="resultSection" aria-label="生成されたレシピ">
-          <h2 class="recipe-name" id="recipeName"></h2>
-          <div class="surprise-score-wrap">
-            <span class="score-label">意外性スコア</span>
-            <span class="score-badge" id="scoreBadge">
-              <span id="scoreNum">0</span> / 100
-            </span>
-          </div>
-          <div class="score-bar-track">
-            <div class="score-bar-fill" id="scoreBar"></div>
-          </div>
-          <p class="steps-title">🍴 作り方</p>
-          <ol class="steps-list" id="stepsList"></ol>
-          <p class="chef-comment" id="chefComment"></p>
-        </section>
       </div>
 
+      <!-- LOADING -->
+      <div class="loading-ritual" id="loadingOverlay" aria-live="polite">
+        <div class="smoke-particles" aria-hidden="true">
+          <div class="smoke"></div>
+          <div class="smoke"></div>
+          <div class="smoke"></div>
+        </div>
+        <div class="cauldron-wrap">
+          <div class="bubbles" aria-hidden="true">
+            <div class="bubble"></div>
+            <div class="bubble"></div>
+            <div class="bubble"></div>
+            <div class="bubble"></div>
+            <div class="bubble"></div>
+          </div>
+          <span class="cauldron-emoji" aria-hidden="true">🍲</span>
+        </div>
+        <p class="loading-incantation">呪文を唱えながら調理中<span class="loading-dots"></span></p>
+      </div>
+
+      <!-- PARCHMENT RESULT -->
+      <section class="parchment-result" id="resultSection" aria-label="生成されたレシピ">
+        <div class="scroll-rod top"></div>
+        <div class="parchment-inner">
+          <p class="parchment-deco-top">— Arcane Recipe Revealed —</p>
+          <h2 class="recipe-name" id="recipeName"></h2>
+          <div class="arcane-score-wrap">
+            <span class="arcane-label">意外性の呪力</span>
+            <span class="score-flames" id="scoreBadge" aria-label="スコア表示"></span>
+            <span class="score-num-badge" id="scoreNum"></span>
+          </div>
+
+          <div class="parchment-rule">
+            <div class="parchment-rule-line"></div>
+            <span class="parchment-rule-sym">⚗</span>
+            <div class="parchment-rule-line"></div>
+          </div>
+
+          <p class="steps-heading">— 調理の儀式手順 —</p>
+          <ol class="steps-list" id="stepsList"></ol>
+          <p class="sage-comment" id="chefComment"></p>
+        </div>
+        <div class="scroll-rod bottom"></div>
+      </section>
+
+      <!-- HISTORY -->
       <section class="history-section" id="historySection" aria-label="過去のレシピ">
         <div class="history-header">
-          <h2 class="history-title">📜 過去の闇鍋</h2>
-          <button class="clear-btn" onclick="clearHistory()">すべて消す</button>
+          <h2 class="history-title">📜 封印された闇鍋の記録</h2>
+          <button class="clear-btn" onclick="clearHistory()">封印を解く</button>
         </div>
         <div class="history-list" id="historyList"></div>
       </section>
     </main>
 
     <footer>
-      <p>⚗️ このレシピは実際には作らないでください。たぶん。</p>
+      <p>⚗ このレシピは実際には作らないでください。たぶん。</p>
     </footer>
   </div>
 
   <script>
     const STORAGE_KEY = 'yaminabe_history';
 
-    // ===== LOAD HISTORY =====
+    // ── HISTORY ──
     function loadHistory() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
     }
-
-    function saveHistory(history) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-    }
+    function saveHistory(h) { localStorage.setItem(STORAGE_KEY, JSON.stringify(h)); }
 
     function addToHistory(recipe, ingredients) {
-      const history = loadHistory();
-      const entry = {
+      const h = loadHistory();
+      h.unshift({
         id: Date.now(),
         recipeName: recipe.recipeName,
         surpriseScore: recipe.surpriseScore,
         steps: recipe.steps,
         comment: recipe.comment,
-        ingredients: ingredients,
+        ingredients,
         createdAt: new Date().toISOString(),
-      };
-      history.unshift(entry);
-      if (history.length > 20) history.pop();
-      saveHistory(history);
+      });
+      if (h.length > 20) h.pop();
+      saveHistory(h);
       renderHistory();
     }
 
     function renderHistory() {
-      const history = loadHistory();
+      const h = loadHistory();
       const list = document.getElementById('historyList');
-      if (history.length === 0) {
+      if (!h.length) {
         list.innerHTML = '<p class="empty-history">まだ闇鍋の記録がありません 🫗</p>';
         return;
       }
-      list.innerHTML = history.map((entry) => {
-        const date = new Date(entry.createdAt).toLocaleDateString('ja-JP', {
+      list.innerHTML = h.map((e) => {
+        const date = new Date(e.createdAt).toLocaleDateString('ja-JP', {
           month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
         });
         return `
-          <div class="history-item" onclick='restoreRecipe(${JSON.stringify(entry).replace(/'/g, "&#39;")})' role="button" tabindex="0">
-            <div class="history-item-name">${escHtml(entry.recipeName)}</div>
+          <div class="history-item" onclick='restoreRecipe(${JSON.stringify(e).replace(/'/g,"&#39;")})' role="button" tabindex="0">
+            <div class="history-item-name">${escHtml(e.recipeName)}</div>
             <div class="history-item-meta">
-              <span>${entry.ingredients.map(escHtml).join(' + ')}</span>
-              <span class="history-score-chip">🎲 ${entry.surpriseScore}/100</span>
+              <span>${e.ingredients.map(escHtml).join(' + ')}</span>
+              <span class="history-score-chip">🔥 ${e.surpriseScore}/100</span>
               <span>${date}</span>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
-
-      // Keyboard support
-      list.querySelectorAll('.history-item').forEach((el, i) => {
-        el.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') el.click();
-        });
+      list.querySelectorAll('.history-item').forEach(el => {
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') el.click(); });
       });
     }
 
     function clearHistory() {
-      if (!confirm('過去の闇鍋をすべて消去しますか？')) return;
+      if (!confirm('封印された闇鍋の記録をすべて消去しますか？')) return;
       localStorage.removeItem(STORAGE_KEY);
       renderHistory();
     }
@@ -694,11 +979,16 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // ===== UTILS =====
+    // ── UTILS ──
     function escHtml(str) {
       const d = document.createElement('div');
       d.textContent = str;
       return d.innerHTML;
+    }
+
+    function flameScore(score) {
+      const n = Math.ceil(score / 20);
+      return '🔥'.repeat(Math.min(n, 5)) + '·'.repeat(Math.max(0, 5 - n));
     }
 
     function setLoading(on) {
@@ -718,58 +1008,43 @@
 
     function showResult(recipe) {
       document.getElementById('recipeName').textContent = recipe.recipeName;
-      document.getElementById('scoreNum').textContent = recipe.surpriseScore;
+      document.getElementById('scoreBadge').textContent = flameScore(recipe.surpriseScore);
+      document.getElementById('scoreNum').textContent = recipe.surpriseScore + ' / 100';
 
-      // Steps
       const stepsList = document.getElementById('stepsList');
       stepsList.innerHTML = recipe.steps.map((s, i) => `
         <li class="step-item" style="animation-delay:${i * 0.08}s">
-          <span class="step-num">${i + 1}</span>
+          <span class="step-num">${['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ'][i] || (i+1)}.</span>
           <span class="step-text">${escHtml(s)}</span>
         </li>
       `).join('');
 
       document.getElementById('chefComment').textContent = recipe.comment;
       document.getElementById('resultSection').classList.add('active');
-
-      // Animate score bar
       setTimeout(() => {
-        document.getElementById('scoreBar').style.width = recipe.surpriseScore + '%';
-      }, 100);
-
-      document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
     }
 
-    // ===== GENERATE =====
+    // ── GENERATE ──
     async function generateRecipe() {
       const v1 = document.getElementById('ing1').value.trim();
       const v2 = document.getElementById('ing2').value.trim();
       const v3 = document.getElementById('ing3').value.trim();
-
-      if (!v1 || !v2 || !v3) {
-        showError('食材を3つすべて入力してください！');
-        return;
-      }
+      if (!v1 || !v2 || !v3) { showError('食材を3つすべて入力してください！'); return; }
 
       const ingredients = [v1, v2, v3];
       setLoading(true);
-
       try {
         const res = await fetch('/api/claude', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ingredients }),
         });
-
         const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.error || 'レシピの生成に失敗しました');
-        }
-
+        if (!res.ok) throw new Error(data.error || 'レシピの生成に失敗しました');
         showResult(data);
         addToHistory(data, ingredients);
-
       } catch (err) {
         showError(err.message);
       } finally {
@@ -777,14 +1052,65 @@
       }
     }
 
-    // Enter key support
-    document.querySelectorAll('.ingredient-input').forEach((input) => {
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') generateRecipe();
-      });
+    // Enter key
+    document.querySelectorAll('.ingredient-input').forEach(inp => {
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') generateRecipe(); });
     });
 
-    // ===== INIT =====
+    // ── AMBIENT PARTICLES (ember sparks) ──
+    (function initParticles() {
+      const canvas = document.getElementById('particleCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function mkParticle() {
+        const hue = 20 + Math.random() * 35;
+        return {
+          x:    Math.random() * canvas.width,
+          y:    canvas.height + 10,
+          size: Math.random() * 2.5 + 0.5,
+          vx:   (Math.random() - 0.5) * 0.55,
+          vy:   -(Math.random() * 0.7 + 0.25),
+          life: 0,
+          max:  Math.random() * 220 + 100,
+          color: `hsl(${hue}, 100%, ${55 + Math.random() * 30}%)`,
+        };
+      }
+
+      const particles = Array.from({ length: 35 }, mkParticle);
+      // Scatter initial y positions
+      particles.forEach(p => { p.y = Math.random() * canvas.height; });
+
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p, i) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life++;
+          const ratio = p.life / p.max;
+          const alpha = (1 - ratio) * 0.65;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (1 - ratio * 0.4), 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = alpha;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          if (p.life >= p.max || p.y < -10) {
+            particles[i] = mkParticle();
+          }
+        });
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    // ── INIT ──
     renderHistory();
   </script>
 </body>
