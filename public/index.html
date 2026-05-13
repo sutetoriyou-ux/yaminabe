@@ -1052,11 +1052,6 @@
       }
     }
 
-    // Enter key
-    document.querySelectorAll('.ingredient-input').forEach(inp => {
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') generateRecipe(); });
-    });
-
     // ── AMBIENT PARTICLES (ember sparks) ──
     (function initParticles() {
       const canvas = document.getElementById('particleCanvas');
